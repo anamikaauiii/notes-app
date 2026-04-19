@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes App – Anamika</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 40px 16px; font-family: system-ui, sans-serif; }
+    .app { background: #111111; min-height: 500px; border-radius: 16px; padding: 24px; width: 100%; max-width: 680px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .header h1 { font-size: 20px; font-weight: 500; color: #f0f0f0; letter-spacing: -0.3px; }
+    .header span { font-size: 12px; color: #555; }
+    .input-area { background: #1a1a1a; border: 0.5px solid #2a2a2a; border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+    .input-area input { width: 100%; background: transparent; border: none; outline: none; color: #f0f0f0; font-size: 14px; font-weight: 500; font-family: inherit; margin-bottom: 10px; }
+    .input-area input::placeholder { color: #444; }
+    .input-area textarea { width: 100%; background: transparent; border: none; outline: none; color: #aaa; font-size: 13px; font-family: inherit; resize: none; line-height: 1.6; min-height: 70px; }
+    .input-area textarea::placeholder { color: #333; }
+    .input-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+    .color-dots { display: flex; gap: 8px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: border 0.15s; }
+    .dot.active { border-color: #fff; }
+    .add-btn { background: #f0f0f0; color: #111; border: none; border-radius: 8px; padding: 6px 16px; font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit; transition: opacity 0.15s; }
+    .add-btn:hover { opacity: 0.85; }
+    .search-bar { width: 100%; background: #1a1a1a; border: 0.5px solid #2a2a2a; border-radius: 8px; padding: 10px 14px; color: #f0f0f0; font-size: 13px; font-family: inherit; outline: none; margin-bottom: 16px; }
+    .search-bar::placeholder { color: #444; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .note-card { border-radius: 12px; padding: 14px; position: relative; cursor: pointer; min-height: 100px; display: flex; flex-direction: column; justify-content: space-between; transition: opacity 0.15s; }
+    .note-card:hover { opacity: 0.9; }
+    .note-title { font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #111; word-break: break-word; }
+    .note-body { font-size: 12px; color: #333; line-height: 1.5; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word; }
+    .note-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+    .note-date { font-size: 10px; color: #555; }
+    .del-btn { background: transparent; border: none; cursor: pointer; font-size: 14px; color: #666; line-height: 1; padding: 2px 4px; border-radius: 4px; }
+    .del-btn:hover { background: rgba(0,0,0,0.1); }
+    .empty { text-align: center; padding: 40px 0; color: #333; font-size: 13px; }
+    .count { font-size: 11px; color: #444; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>my notes</h1>
+    <span id="time"></span>
+  </div>
+  <div class="input-area">
+    <input type="text" id="noteTitle" placeholder="note title..." maxlength="60" />
+    <textarea id="noteBody" placeholder="write something..."></textarea>
+    <div class="input-footer">
+      <div class="color-dots" id="colorPicker">
+        <div class="dot active" data-color="#e8f4d4" style="background:#e8f4d4"></div>
+        <div class="dot" data-color="#fde8d8" style="background:#fde8d8"></div>
+        <div class="dot" data-color="#d8e8fd" style="background:#d8e8fd"></div>
+        <div class="dot" data-color="#f4d4e8" style="background:#f4d4e8"></div>
+        <div class="dot" data-color="#fdf6d4" style="background:#fdf6d4"></div>
+      </div>
+      <button class="add-btn" onclick="addNote()">add note</button>
+    </div>
+  </div>
+  <input type="text" class="search-bar" id="searchBar" placeholder="search notes..." oninput="renderNotes()" />
+  <div class="count" id="count"></div>
+  <div class="notes-grid" id="notesGrid"></div>
+</div>
+<script>
+  let notes = [];
+  let selectedColor = '#e8f4d4';
+  document.querySelectorAll('.dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      selectedColor = dot.dataset.color;
+    });
+  });
+  function addNote() {
+    const title = document.getElementById('noteTitle').value.trim();
+    const body = document.getElementById('noteBody').value.trim();
+    if (!title && !body) return;
+    notes.unshift({ id: Date.now(), title: title || 'untitled', body, color: selectedColor, date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) });
+    document.getElementById('noteTitle').value = '';
+    document.getElementById('noteBody').value = '';
+    renderNotes();
+  }
+  function deleteNote(id) {
+    notes = notes.filter(n => n.id !== id);
+    renderNotes();
+  }
+  function renderNotes() {
+    const q = document.getElementById('searchBar').value.toLowerCase();
+    const filtered = notes.filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q));
+    const grid = document.getElementById('notesGrid');
+    const count = document.getElementById('count');
+    count.textContent = filtered.length ? filtered.length + ' note' + (filtered.length > 1 ? 's' : '') : '';
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' + (notes.length ? 'no results found' : 'no notes yet — add one above') + '</div>';
+      return;
+    }
+    grid.innerHTML = filtered.map(n => '<div class="note-card" style="background:' + n.color + '"><div><div class="note-title">' + n.title + '</div><div class="note-body">' + n.body + '</div></div><div class="note-footer"><span class="note-date">' + n.date + '</span><button class="del-btn" onclick="deleteNote(' + n.id + ')">x</button></div></div>').join('');
+  }
+  function updateTime() {
+    document.getElementById('time').textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  }
+  updateTime();
+  setInterval(updateTime, 60000);
+  renderNotes();
+</script>
+</body>
+</html>
